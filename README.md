@@ -1,15 +1,15 @@
 # FTC Team 26660 — 2026–2027
 
-This repository contains the official competition software and backup resources for FIRST Tech Challenge Team 26660 for the 2026–2027 season.
+This repository contains the competition software and archived resources for FIRST Tech Challenge Team 26660 for the 2026–2027 season.
 
 ## Programs
 
-- **`UseThisOne2627-RED.java`** — Red Alliance competition configuration
-- **`UseThisOne2627-BLUE.java`** — Blue Alliance competition configuration
+- **`UseThisOne2627-RED-UNASSIGNED.java`** — Red Alliance release template with placeholder values
+- **`UseThisOne2627-BLUE-UNASSIGNED.java`** — Blue Alliance release template with placeholder values
 - **`UseThisOne2627.java`** — Original TeleOp implementation
 - **`UseThisOne2627-OLD.java`** — Archived copy of the original implementation
 
-Select the RED or BLUE competition program that corresponds to the alliance assignment for the match. The original and archived programs are retained for reference and recovery purposes.
+The RED and BLUE release templates are marked **UNASSIGNED** because they contain placeholder configuration values. They must be calibrated and assigned to the intended alliance before competition use.
 
 ## Features
 
@@ -26,7 +26,7 @@ The competition programs include:
 
 ## Temporary Controller Layout
 
-The RED and BLUE programs currently use one controller.
+The RED and BLUE UNASSIGNED programs use one controller.
 
 | Control | Function |
 | --- | --- |
@@ -54,13 +54,13 @@ The following hardware names must match the entries in the FTC Robot Configurati
 - `imu`
 - `Webcam 1`
 
-## Current Development Status
+## Placeholder and Development Status
 
-The RED and BLUE programs contain marked placeholder values for camera configuration, alliance goal tags, Pedro field coordinates, camera mounting offsets, goal approach distance, launcher velocity, and feed timing.
+The UNASSIGNED release programs contain placeholder values for camera configuration, alliance goal tags, field coordinates, camera offsets, goal approach distance, launcher velocity, and feed timing.
 
 These placeholders must be calibrated and replaced before competition use. The automatic feature currently uses AprilTag range and bearing measurements for temporary direct-drive operation. Full Pedro Pathing integration remains a future development step.
 
-Before enabling or testing the automatic sequence:
+Before enabling or testing an automatic sequence:
 
 1. Verify motor and camera names.
 2. Verify drive directions and IMU orientation.
@@ -74,7 +74,7 @@ Before enabling or testing the automatic sequence:
 
 Always test the robot in a clear area with appropriate safeguards. Keep the robot on blocks when testing drivetrain, intake, or launcher motors.
 
-Do not enable the automatic sequence near people or equipment. Stop the robot immediately if it moves unexpectedly or loses control.
+Do not enable an automatic sequence near people or equipment. Stop the robot immediately if it moves unexpectedly or loses control.
 
 ## Disclaimer
 
