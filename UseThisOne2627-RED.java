@@ -24,22 +24,44 @@ public class UseThisOne2627_RED extends OpMode {
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
 
-    // CAMERA/ALLIANCE PLACEHOLDERS
+    // PLACEHOLDER: change CAMERA_NAME to the exact name in Robot Configuration.
     private static final String CAMERA_NAME = "Webcam 1";
-    private static final int GOAL_TAG_ID = 24; // Placeholder red goal tag ID.
+
+    // PLACEHOLDER: verify this is the official 2026-2027 RED goal AprilTag ID.
+    private static final int GOAL_TAG_ID = 24;
+
+    // PLACEHOLDER: measure the camera yaw relative to the robot; positive/negative sign must be verified.
     private static final double CAMERA_YAW_DEGREES = 0.0;
 
-    // PEDRO/GOAL PLACEHOLDERS - measured field coordinates in inches.
+    // PLACEHOLDER: replace with the RED goal coordinate from the measured Pedro field configuration.
     private static final double RED_GOAL_X_INCHES = 0.0;
     private static final double RED_GOAL_Y_INCHES = 72.0;
 
-    // Launcher and vision tuning placeholders.
+    // PLACEHOLDER: tune this firing distance on the physical field.
     private static final double GOAL_STANDOFF_CM = 45.0;
+
+    // PLACEHOLDER: tune this camera alignment tolerance after testing.
     private static final double AIM_DEADBAND_DEGREES = 2.0;
+
+    // PLACEHOLDER: measure the launcher velocity for the real gearbox and motor.
     private static final double LAUNCHER_VELOCITY = 1400.0;
+
+    // PLACEHOLDER: tune the launcher-ready threshold during testing.
     private static final double LAUNCHER_READY_FRACTION = 0.95;
+
+    // PLACEHOLDER: tune the feed duration for the real mechanism.
     private static final double FEED_SECONDS = 0.8;
+
+    // PLACEHOLDER: tune launcher timeout for the real battery and mechanism.
     private static final double SPINUP_TIMEOUT_SECONDS = 4.0;
+
+    /*
+     * PLACEHOLDER: PEDRO PATHING IS NOT CONFIGURED BELOW.
+     * This file currently performs direct AprilTag range/bearing drive. A real Pedro
+     * implementation requires the Pedro dependency and measured Constants/robot setup,
+     * such as odometry offsets, wheel/motor directions, PIDF values, starting pose,
+     * and the target firing pose. Those details cannot be assumed safely.
+     */
 
     private enum AutoState { IDLE, LOCATE, APPROACH, SPIN_UP, FEED, DONE, ERROR }
     private AutoState autoState = AutoState.IDLE;
@@ -173,8 +195,9 @@ public class UseThisOne2627_RED extends OpMode {
 
             case SPIN_UP:
                 drive(0, 0, 0);
-                outtake.setVelocity(calculateLauncherVelocity());
-                if (outtake.getVelocity() >= calculateLauncherVelocity() * LAUNCHER_READY_FRACTION) {
+                double launchVelocity = calculateLauncherVelocity();
+                outtake.setVelocity(launchVelocity);
+                if (outtake.getVelocity() >= launchVelocity * LAUNCHER_READY_FRACTION) {
                     status = "Launcher ready; feeding";
                     enterState(AutoState.FEED);
                 } else if (elapsed >= SPINUP_TIMEOUT_SECONDS) {
@@ -227,6 +250,7 @@ public class UseThisOne2627_RED extends OpMode {
     }
 
     private double calculateLauncherVelocity() {
+        // PLACEHOLDER: replace this linear approximation with measured distance-to-velocity data.
         if (goalRangeCm < 0) return LAUNCHER_VELOCITY;
         double normalized = Math.max(0.0, Math.min(1.0,
                 (goalRangeCm - 30.0) / 270.0));
