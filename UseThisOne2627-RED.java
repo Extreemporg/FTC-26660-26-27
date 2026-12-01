@@ -57,15 +57,13 @@ public class UseThisOne2627_RED extends OpMode {
 
     /*
      * PLACEHOLDER: PEDRO PATHING IS NOT CONFIGURED BELOW.
-     * This file currently performs direct AprilTag range/bearing drive. A real Pedro
-     * implementation requires the Pedro dependency and measured Constants/robot setup,
-     * such as odometry offsets, wheel/motor directions, PIDF values, starting pose,
-     * and the target firing pose. Those details cannot be assumed safely.
+     * This file currently performs direct AprilTag range/bearing drive.
      */
 
     private enum AutoState { IDLE, LOCATE, APPROACH, SPIN_UP, FEED, DONE, ERROR }
     private AutoState autoState = AutoState.IDLE;
-    private boolean previousAutoButton;
+    private boolean previousAutoStart;
+    private boolean previousAutoCancel;
     private double stateStartedAt;
     private double goalRangeCm = -1.0;
     private double goalBearingDegrees = 0.0;
@@ -106,19 +104,23 @@ public class UseThisOne2627_RED extends OpMode {
 
     @Override
     public void loop() {
-        boolean autoButton = gamepad2.a;
-        if (autoButton && !previousAutoButton && autoState == AutoState.IDLE) {
+        // TEMPORARY SINGLE-CONTROLLER CONTROL: right trigger starts, left trigger cancels.
+        boolean autoStart = gamepad1.right_trigger > 0.50;
+        boolean autoCancel = gamepad1.left_trigger > 0.50;
+
+        if (autoStart && !previousAutoStart && autoState == AutoState.IDLE) {
             enterState(AutoState.LOCATE);
             status = "Searching for red goal AprilTag";
         }
-        previousAutoButton = autoButton;
+        previousAutoStart = autoStart;
 
-        if (gamepad2.b && autoState != AutoState.IDLE) {
+        if (autoCancel && !previousAutoCancel && autoState != AutoState.IDLE) {
             stopMechanisms();
             drive(0, 0, 0);
             status = "Canceled/reset";
             enterState(AutoState.IDLE);
         }
+        previousAutoCancel = autoCancel;
 
         if (autoState == AutoState.IDLE) {
             runManualControls();
@@ -133,6 +135,7 @@ public class UseThisOne2627_RED extends OpMode {
         telemetry.addData("Pedro goal (in)", "X=%.1f Y=%.1f", RED_GOAL_X_INCHES, RED_GOAL_Y_INCHES);
         telemetry.addData("Auto state", autoState);
         telemetry.addData("Status", status);
+        telemetry.addLine("Gamepad 1: right trigger starts auto; left trigger cancels/reset");
         telemetry.update();
     }
 
@@ -153,7 +156,6 @@ public class UseThisOne2627_RED extends OpMode {
 
     private void runAutoSequence() {
         double elapsed = getRuntime() - stateStartedAt;
-
         switch (autoState) {
             case LOCATE:
                 AprilTagDetection goal = findGoalTag();
@@ -173,11 +175,9 @@ public class UseThisOne2627_RED extends OpMode {
                     failAuto("Red goal tag lost");
                     break;
                 }
-
                 updateGoalData(current);
                 double rotate = goalBearingDegrees > AIM_DEADBAND_DEGREES ? -0.18
                         : goalBearingDegrees < -AIM_DEADBAND_DEGREES ? 0.18 : 0.0;
-
                 if (goalRangeCm <= GOAL_STANDOFF_CM
                         && Math.abs(goalBearingDegrees) <= AIM_DEADBAND_DEGREES) {
                     drive(0, 0, 0);
@@ -231,7 +231,6 @@ public class UseThisOne2627_RED extends OpMode {
     private AprilTagDetection findGoalTag() {
         List<AprilTagDetection> detections = aprilTag.getDetections();
         if (detections == null) return null;
-
         AprilTagDetection closest = null;
         double closestRange = Double.POSITIVE_INFINITY;
         for (AprilTagDetection detection : detections) {
@@ -264,7 +263,7 @@ public class UseThisOne2627_RED extends OpMode {
 
     private void failAuto(String message) {
         stopMechanisms();
-        status = message + "; press gamepad 2 B to reset";
+        status = message + "; release left trigger to reset";
         enterState(AutoState.ERROR);
     }
 
