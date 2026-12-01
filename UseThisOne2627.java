@@ -20,7 +20,8 @@ public class UseThisOne2627 extends OpMode {
     private DcMotor outtake = null;
 
     IMU imu;
-// HW declare, origional HW assignments are intake1, intake2, outtake, frontL, frontR, backL, and backR
+
+    // Hardware assignments: frontL, frontR, backL, backR, intake1, intake2, and outtake
     @Override
     public void init() {
         frontLeftDrive = hardwareMap.get(DcMotor.class, "frontL");
@@ -40,7 +41,8 @@ public class UseThisOne2627 extends OpMode {
         frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-// Declares hub direction for feild relative drive
+
+        // Configure the control hub's IMU orientation.
         imu = hardwareMap.get(IMU.class, "imu");
 
         RevHubOrientationOnRobot.LogoFacingDirection logoDirection =
@@ -52,7 +54,8 @@ public class UseThisOne2627 extends OpMode {
                 RevHubOrientationOnRobot(logoDirection, usbDirection);
         imu.initialize(new IMU.Parameters(orientationOnRobot));
     }
-// (Telemetry lines for direction)
+
+    // Display driver instructions and control information on the telemetry screen.
     @Override
     public void loop() {
         telemetry.addLine("Press X to reset Yaw");
@@ -61,12 +64,12 @@ public class UseThisOne2627 extends OpMode {
         telemetry.addLine("The left joystick sets the robot direction");
         telemetry.addLine("Moving the right joystick left and right turns the robot");
 
-// Resets feild relative drive
+        // Reset the IMU yaw used for field-relative driving.
         if (gamepad1.x) {
             imu.resetYaw();
         }
 
-// Intake, Outtake, and other power math
+        // Set motor power based on the intake and outtake button inputs.
         double intake1Power = gamepad1.b ? 1.0 : 0.0;
         double intake2Power = gamepad1.y ? 1.0 : 0.0;
         double outtakePower = gamepad1.a ? 1.0 : 0.0;
@@ -74,14 +77,15 @@ public class UseThisOne2627 extends OpMode {
         intake2.setPower(intake2Power);
         outtake.setPower(outtakePower);
 
-// Drives robot relative
+        // Use field-relative drive when the left bumper is held; otherwise use robot-relative drive.
         if (gamepad1.left_bumper) {
             driveFieldRelative(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
         } else {
             drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
         }
     }
-// Feild-relative and drive math
+
+    // Convert field-relative movement inputs into robot-relative movement inputs.
     private void driveFieldRelative(double forward, double right, double rotate) {
         double theta = Math.atan2(forward, right);
         double r = Math.hypot(right, forward);
