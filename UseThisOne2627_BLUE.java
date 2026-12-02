@@ -11,6 +11,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import java.util.List;
 
 @TeleOp(name = "Competition - BLUE", group = "Robot")
@@ -131,7 +132,7 @@ public class UseThisOne2627_BLUE extends OpMode {
         double elapsed = getRuntime() - stateStartedAt;
         switch (autoState) {
             case LOCATE:
-                AprilTagDetection goal = findGoalTag();
+                AprilTagSingleDetection goal = findGoalTag();
                 if (goal == null) {
                     drive(0, 0, 0);
                     status = "BLUE goal tag not visible; robot stopped";
@@ -142,7 +143,7 @@ public class UseThisOne2627_BLUE extends OpMode {
                 }
                 break;
             case APPROACH:
-                AprilTagDetection current = findGoalTag();
+                AprilTagSingleDetection current = findGoalTag();
                 if (current == null) {
                     failAuto("BLUE goal tag lost");
                     break;
@@ -195,22 +196,26 @@ public class UseThisOne2627_BLUE extends OpMode {
         }
     }
 
-    private AprilTagDetection findGoalTag() {
+    // FTC SDK 12 returns base detections that may represent a tag cluster or a single tag.
+    // Only single-tag detections expose an AprilTag ID and ftcPose.
+    private AprilTagSingleDetection findGoalTag() {
         List<AprilTagDetection> detections = aprilTag.getDetections();
         if (detections == null) return null;
-        AprilTagDetection closest = null;
+        AprilTagSingleDetection closest = null;
         double closestRange = Double.POSITIVE_INFINITY;
         for (AprilTagDetection detection : detections) {
-            if (detection.id == GOAL_TAG_ID && detection.ftcPose != null
-                    && detection.ftcPose.range < closestRange) {
-                closest = detection;
-                closestRange = detection.ftcPose.range;
+            if (!(detection instanceof AprilTagSingleDetection)) continue;
+            AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
+            if (single.id == GOAL_TAG_ID && single.metadata != null && single.ftcPose != null
+                    && single.ftcPose.range < closestRange) {
+                closest = single;
+                closestRange = single.ftcPose.range;
             }
         }
         return closest;
     }
 
-    private void updateGoalData(AprilTagDetection goal) {
+    private void updateGoalData(AprilTagSingleDetection goal) {
         // FTC AprilTag ftcPose.range is inches; preserve that unit for the approach calculation.
         goalBearingDegrees = normalizeDegrees(goal.ftcPose.bearing + CAMERA_YAW_DEGREES);
         goalRangeInches = goal.ftcPose.range;
