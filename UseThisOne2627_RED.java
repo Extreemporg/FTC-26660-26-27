@@ -9,14 +9,26 @@ import com.qualcomm.robotcore.hardware.IMU;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
 
+/**
+ * RED manual-drive and vision diagnostic OpMode.
+ * Bumpers select a desired goal side for future Pedro Pathing integration.
+ * Side selection currently displays telemetry only; it does not initiate navigation.
+ */
 @TeleOp(name = "Competition - RED", group = "Robot")
 public class UseThisOne2627_RED extends OpMode {
+    private enum GoalSide { NOT_SELECTED, LEFT, RIGHT }
+
+    private static final String CAMERA_NAME = "Webcam 1";
+    // Team-provided IDs. Verify the official season field artwork; the RED count is currently seven.
+    private static final int[] RED_GOAL_TAG_IDS = {31, 32, 33, 34, 35, 36, 37};
+
     private DcMotor frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive;
     private DcMotor intake1, intake2;
     private DcMotorEx outtake;
@@ -24,35 +36,11 @@ public class UseThisOne2627_RED extends OpMode {
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
 
-    private static final String CAMERA_NAME = "Webcam 1";
-
-    // Official team-provided RED goal tag ID set.
-    private static final int[] RED_GOAL_TAG_IDS = {31, 32, 33, 34, 35, 36, 37};
-
-    // PLACEHOLDER: Measure camera yaw relative to the robot forward direction.
-    private static final double CAMERA_YAW_DEGREES = 0.0;
-
-    // PLACEHOLDER: Pedro field pose and standoff are not yet configured.
-    private static final double RED_GOAL_X_INCHES = 0.0;
-    private static final double RED_GOAL_Y_INCHES = 72.0;
-    private static final double GOAL_STANDOFF_INCHES = 18.0;
-    private static final double AIM_DEADBAND_DEGREES = 2.0;
-
-    // PLACEHOLDER: Calibrate launcher target velocity against real hardware.
-    private static final double LAUNCHER_VELOCITY_TICKS_PER_SECOND = 1400.0;
-    private static final double LAUNCHER_READY_FRACTION = 0.95;
-    private static final double FEED_SECONDS = 2.0;
-    private static final double SPINUP_TIMEOUT_SECONDS = 4.0;
-    private static final double APPROACH_TIMEOUT_SECONDS = 8.0;
-
-    private enum AutoState { IDLE, LOCATE, APPROACH, SPIN_UP, FEED, DONE, ERROR }
-    private AutoState autoState = AutoState.IDLE;
-    private boolean previousAutoStart;
-    private boolean previousAutoCancel;
-    private double stateStartedAt;
-    private double goalRangeInches = -1.0;
-    private double goalBearingDegrees;
-    private String status = "";
+    private GoalSide selectedGoalSide = GoalSide.NOT_SELECTED;
+    private boolean previousLeftBumper;
+    private boolean previousRightBumper;
+    private boolean previousStart;
+    private boolean fieldRelativeMode;
 
     @Override
     public void init() {
@@ -68,7 +56,6 @@ public class UseThisOne2627_RED extends OpMode {
         frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
         backLeftDrive.setDirection(DcMotor.Direction.FORWARD);
         backRightDrive.setDirection(DcMotor.Direction.REVERSE);
-
         for (DcMotor motor : new DcMotor[] {frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive}) {
             motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         }
@@ -80,133 +67,84 @@ public class UseThisOne2627_RED extends OpMode {
                 RevHubOrientationOnRobot.UsbFacingDirection.UP)));
 
         aprilTag = new AprilTagProcessor.Builder().build();
-        VisionPortal.Builder builder = new VisionPortal.Builder();
-        builder.setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME));
-        builder.enableLiveView(true);
-        builder.setStreamFormat(VisionPortal.StreamFormat.MJPEG);
-        builder.addProcessor(aprilTag);
-        visionPortal = builder.build();
+        visionPortal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME))
+                .enableLiveView(true)
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
+                .addProcessor(aprilTag)
+                .build();
     }
 
     @Override
     public void loop() {
-        boolean autoStart = gamepad1.right_trigger > 0.50;
-        boolean autoCancel = gamepad1.left_trigger > 0.50;
+        boolean leftBumper = gamepad1.left_bumper;
+        boolean rightBumper = gamepad1.right_bumper;
+        boolean startButton = gamepad1.start;
 
-        if (autoStart && !previousAutoStart && autoState == AutoState.IDLE) {
-            enterState(AutoState.LOCATE);
-            status = "Searching for RED goal AprilTag";
+        // Select a goal side only on a fresh, unambiguous bumper press.
+        if (leftBumper && !previousLeftBumper && !rightBumper) {
+            selectedGoalSide = GoalSide.LEFT;
+        } else if (rightBumper && !previousRightBumper && !leftBumper) {
+            selectedGoalSide = GoalSide.RIGHT;
         }
-        previousAutoStart = autoStart;
+        previousLeftBumper = leftBumper;
+        previousRightBumper = rightBumper;
 
-        if (autoCancel && !previousAutoCancel && autoState != AutoState.IDLE) {
-            stopMechanisms();
-            drive(0, 0, 0);
-            status = "Canceled/reset";
-            enterState(AutoState.IDLE);
+        // START toggles field-relative manual drive so bumpers remain available for side selection.
+        if (startButton && !previousStart) {
+            fieldRelativeMode = !fieldRelativeMode;
         }
-        previousAutoCancel = autoCancel;
+        previousStart = startButton;
 
-        if (autoState == AutoState.IDLE) runManualControls();
-        else runAutoSequence();
-
-        telemetry.addData("Alliance", "RED");
-        telemetry.addData("Configured RED tag IDs", "31, 32, 33, 34, 35, 36, 37");
-        telemetry.addData("Visible goal tag", getVisibleGoalTagId());
-        telemetry.addData("Tag range (in)", goalRangeInches);
-        telemetry.addData("Tag bearing (deg)", goalBearingDegrees);
-        telemetry.addData("Placeholder RED goal field pose (in)", "X=%.1f Y=%.1f", RED_GOAL_X_INCHES, RED_GOAL_Y_INCHES);
-        telemetry.addData("Auto state", autoState);
-        telemetry.addData("Status", status);
-        telemetry.addLine("Gamepad 1: right trigger auto start; left trigger cancel/reset");
-        telemetry.update();
-    }
-
-    private void runManualControls() {
         if (gamepad1.x) imu.resetYaw();
         intake1.setPower(gamepad1.b ? 1.0 : 0.0);
         intake2.setPower(gamepad1.y ? 1.0 : 0.0);
         outtake.setPower(gamepad1.a ? 1.0 : 0.0);
 
-        if (gamepad1.left_bumper) {
-            driveFieldRelative(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+        double forward = -gamepad1.left_stick_y;
+        double right = gamepad1.left_stick_x;
+        double rotate = gamepad1.right_stick_x;
+        if (fieldRelativeMode) {
+            driveFieldRelative(forward, right, rotate);
         } else {
-            drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            drive(forward, right, rotate);
         }
+
+        reportAprilTags();
+        telemetry.addData("Alliance", "RED");
+        telemetry.addData("Selected goal side", selectedGoalSide);
+        telemetry.addData("Navigation", "Not connected; Pedro Pathing not integrated");
+        telemetry.addData("Drive mode", fieldRelativeMode ? "Field-relative" : "Robot-relative");
+        telemetry.addLine("LB/RB select LEFT/RIGHT goal side (selection only)");
+        telemetry.addLine("START toggles field-relative drive; X resets yaw");
+        telemetry.addLine("Sticks drive; A=outtake, B/Y=intakes. No automatic navigation.");
+        telemetry.update();
     }
 
-    private void runAutoSequence() {
-        double elapsed = getRuntime() - stateStartedAt;
-        switch (autoState) {
-            case LOCATE:
-                AprilTagSingleDetection goal = findGoalTag();
-                if (goal == null) {
-                    drive(0, 0, 0);
-                    status = "RED goal tag not visible; robot stopped";
+    private void reportAprilTags() {
+        List<AprilTagDetection> detections = aprilTag.getDetections();
+        telemetry.addData("AprilTag detections", detections == null ? 0 : detections.size());
+        if (detections == null || detections.isEmpty()) {
+            telemetry.addLine("No tags detected");
+            return;
+        }
+
+        for (AprilTagDetection detection : detections) {
+            if (detection instanceof AprilTagSingleDetection) {
+                AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
+                telemetry.addLine("Tag ID " + single.id + (isRedGoalTag(single.id) ? " (RED set)" : ""));
+                if (single.ftcPose != null) {
+                    telemetry.addLine(String.format("  Range %.1f in | Bearing %.1f deg | Pitch/Roll/Yaw %.1f/%.1f/%.1f deg",
+                            single.ftcPose.range, single.ftcPose.bearing,
+                            single.ftcPose.pitch, single.ftcPose.roll, single.ftcPose.yaw));
                 } else {
-                    updateGoalData(goal);
-                    status = "RED goal detected; approaching";
-                    enterState(AutoState.APPROACH);
+                    telemetry.addLine("  Pose unavailable (tag metadata/calibration may be needed)");
                 }
-                break;
-
-            case APPROACH:
-                AprilTagSingleDetection current = findGoalTag();
-                if (current == null) {
-                    failAuto("RED goal tag lost");
-                    break;
-                }
-
-                updateGoalData(current);
-                double rotate = goalBearingDegrees > AIM_DEADBAND_DEGREES ? -0.18
-                        : goalBearingDegrees < -AIM_DEADBAND_DEGREES ? 0.18 : 0.0;
-
-                if (goalRangeInches <= GOAL_STANDOFF_INCHES
-                        && Math.abs(goalBearingDegrees) <= AIM_DEADBAND_DEGREES) {
-                    drive(0, 0, 0);
-                    status = "At provisional RED firing position";
-                    enterState(AutoState.SPIN_UP);
-                } else if (elapsed >= APPROACH_TIMEOUT_SECONDS) {
-                    failAuto("RED goal approach timeout");
-                } else {
-                    double forward = goalRangeInches > GOAL_STANDOFF_INCHES
-                            ? Math.max(0.12, Math.min(0.30, (goalRangeInches - GOAL_STANDOFF_INCHES) * 0.01)) : 0.0;
-                    drive(forward, 0.0, rotate);
-                }
-                break;
-
-            case SPIN_UP:
-                drive(0, 0, 0);
-                double targetVelocity = calculateLauncherVelocity();
-                outtake.setVelocity(targetVelocity);
-                if (outtake.getVelocity() >= targetVelocity * LAUNCHER_READY_FRACTION) {
-                    status = "Launcher ready; feeding";
-                    enterState(AutoState.FEED);
-                } else if (elapsed >= SPINUP_TIMEOUT_SECONDS) {
-                    failAuto("Launcher did not reach speed");
-                }
-                break;
-
-            case FEED:
-                drive(0, 0, 0);
-                outtake.setVelocity(calculateLauncherVelocity());
-                intake1.setPower(1.0);
-                intake2.setPower(1.0);
-                if (elapsed >= FEED_SECONDS) {
-                    stopMechanisms();
-                    status = "RED shot complete";
-                    enterState(AutoState.DONE);
-                }
-                break;
-
-            case DONE:
-            case ERROR:
-                drive(0, 0, 0);
-                stopMechanisms();
-                break;
-
-            case IDLE:
-                break;
+            } else if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
+                telemetry.addLine("AprilTag cluster detected");
+                telemetry.addData("Cluster tags found (%)", cluster.percentClusterFound);
+            }
         }
     }
 
@@ -217,74 +155,9 @@ public class UseThisOne2627_RED extends OpMode {
         return false;
     }
 
-    private AprilTagSingleDetection findGoalTag() {
-        List<AprilTagDetection> detections = aprilTag.getDetections();
-        if (detections == null) return null;
-
-        AprilTagSingleDetection closest = null;
-        double closestRange = Double.POSITIVE_INFINITY;
-
-        for (AprilTagDetection detection : detections) {
-            if (!(detection instanceof AprilTagSingleDetection)) continue;
-            AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
-            if (isRedGoalTag(single.id) && single.metadata != null && single.ftcPose != null
-                    && single.ftcPose.range < closestRange) {
-                closest = single;
-                closestRange = single.ftcPose.range;
-            }
-        }
-        return closest;
-    }
-
-    private String getVisibleGoalTagId() {
-        List<AprilTagDetection> detections = aprilTag.getDetections();
-        if (detections == null) return "None";
-        for (AprilTagDetection detection : detections) {
-            if (detection instanceof AprilTagSingleDetection) {
-                AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
-                if (isRedGoalTag(single.id)) return String.valueOf(single.id);
-            }
-        }
-        return "None";
-    }
-
-    private void updateGoalData(AprilTagSingleDetection goal) {
-        goalBearingDegrees = normalizeDegrees(goal.ftcPose.bearing + CAMERA_YAW_DEGREES);
-        goalRangeInches = goal.ftcPose.range;
-    }
-
-    private double calculateLauncherVelocity() {
-        if (goalRangeInches < 0) return LAUNCHER_VELOCITY_TICKS_PER_SECOND;
-        double normalized = Math.max(0.0, Math.min(1.0, (goalRangeInches - 12.0) / 108.0));
-        return LAUNCHER_VELOCITY_TICKS_PER_SECOND * (0.95 + 0.10 * normalized);
-    }
-
-    private void enterState(AutoState nextState) {
-        autoState = nextState;
-        stateStartedAt = getRuntime();
-    }
-
-    private void failAuto(String message) {
-        stopMechanisms();
-        status = message + "; use left trigger to reset";
-        enterState(AutoState.ERROR);
-    }
-
-    private void stopMechanisms() {
-        outtake.setPower(0);
-        intake1.setPower(0);
-        intake2.setPower(0);
-    }
-
-    private double normalizeDegrees(double degrees) {
-        while (degrees > 180.0) degrees -= 360.0;
-        while (degrees < -180.0) degrees += 360.0;
-        return degrees;
-    }
-
     private void driveFieldRelative(double forward, double right, double rotate) {
-        double theta = Math.atan2(forward, right)
-                - imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        double theta = Math.atan2(forward, right) - heading;
         double magnitude = Math.hypot(right, forward);
         drive(magnitude * Math.sin(theta), magnitude * Math.cos(theta), rotate);
     }
@@ -304,8 +177,13 @@ public class UseThisOne2627_RED extends OpMode {
 
     @Override
     public void stop() {
-        stopMechanisms();
-        drive(0, 0, 0);
+        if (frontLeftDrive != null) frontLeftDrive.setPower(0);
+        if (frontRightDrive != null) frontRightDrive.setPower(0);
+        if (backLeftDrive != null) backLeftDrive.setPower(0);
+        if (backRightDrive != null) backRightDrive.setPower(0);
+        if (intake1 != null) intake1.setPower(0);
+        if (intake2 != null) intake2.setPower(0);
+        if (outtake != null) outtake.setPower(0);
         if (visionPortal != null) visionPortal.close();
     }
 }
