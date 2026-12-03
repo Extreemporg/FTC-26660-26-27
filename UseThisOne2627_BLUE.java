@@ -12,6 +12,7 @@ import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+
 import java.util.List;
 
 @TeleOp(name = "Competition - BLUE", group = "Robot")
@@ -23,26 +24,27 @@ public class UseThisOne2627_BLUE extends OpMode {
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
 
-    // CAMERA NAME CONFIRMED BY TEAM: Must match the Robot Configuration exactly.
     private static final String CAMERA_NAME = "Webcam 1";
-    // PLACEHOLDER: 20 is not verified against official 2026-2027 tag artwork. Replace with official BLUE goal tag ID.
-    private static final int GOAL_TAG_ID = 20;
+
+    // Official team-provided BLUE goal tag ID set.
+    private static final int[] BLUE_GOAL_TAG_IDS = {38, 39, 40, 41, 42, 43, 44, 45};
+
     // PLACEHOLDER: Measure camera yaw relative to the robot forward direction.
     private static final double CAMERA_YAW_DEGREES = 0.0;
-    // PLACEHOLDER: Official field coordinates and Pedro Pathing target pose are not yet verified/configured.
+
+    // PLACEHOLDER: Pedro field pose and standoff are not yet configured.
     private static final double BLUE_GOAL_X_INCHES = 144.0;
     private static final double BLUE_GOAL_Y_INCHES = 72.0;
-    // PLACEHOLDER: Tune on the field. FTC AprilTag ftcPose.range is in inches; keep all range values in inches here.
     private static final double GOAL_STANDOFF_INCHES = 18.0;
     private static final double AIM_DEADBAND_DEGREES = 2.0;
+
     // PLACEHOLDER: Calibrate launcher target velocity against real hardware.
     private static final double LAUNCHER_VELOCITY_TICKS_PER_SECOND = 1400.0;
     private static final double LAUNCHER_READY_FRACTION = 0.95;
-    private static final double FEED_SECONDS = 0.8;
+    private static final double FEED_SECONDS = 2.0;
     private static final double SPINUP_TIMEOUT_SECONDS = 4.0;
     private static final double APPROACH_TIMEOUT_SECONDS = 8.0;
 
-    // PLACEHOLDER: Pedro Pathing is not yet integrated; this temporary controller drives from tag range/bearing.
     private enum AutoState { IDLE, LOCATE, APPROACH, SPIN_UP, FEED, DONE, ERROR }
     private AutoState autoState = AutoState.IDLE;
     private boolean previousAutoStart;
@@ -66,6 +68,7 @@ public class UseThisOne2627_BLUE extends OpMode {
         frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
         backLeftDrive.setDirection(DcMotor.Direction.FORWARD);
         backRightDrive.setDirection(DcMotor.Direction.REVERSE);
+
         for (DcMotor motor : new DcMotor[] {frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive}) {
             motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         }
@@ -79,15 +82,17 @@ public class UseThisOne2627_BLUE extends OpMode {
         aprilTag = new AprilTagProcessor.Builder().build();
         VisionPortal.Builder builder = new VisionPortal.Builder();
         builder.setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME));
+        builder.enableLiveView(true);
+        builder.setStreamFormat(VisionPortal.StreamFormat.MJPEG);
         builder.addProcessor(aprilTag);
         visionPortal = builder.build();
     }
 
     @Override
     public void loop() {
-        // ONE-CONTROLLER TEMPORARY MAPPING: right trigger starts; left trigger cancels/resets.
         boolean autoStart = gamepad1.right_trigger > 0.50;
         boolean autoCancel = gamepad1.left_trigger > 0.50;
+
         if (autoStart && !previousAutoStart && autoState == AutoState.IDLE) {
             enterState(AutoState.LOCATE);
             status = "Searching for BLUE goal AprilTag";
@@ -106,7 +111,8 @@ public class UseThisOne2627_BLUE extends OpMode {
         else runAutoSequence();
 
         telemetry.addData("Alliance", "BLUE");
-        telemetry.addData("Configured BLUE tag ID (PLACEHOLDER)", GOAL_TAG_ID);
+        telemetry.addData("Configured BLUE tag IDs", "38, 39, 40, 41, 42, 43, 44, 45");
+        telemetry.addData("Visible goal tag", getVisibleGoalTagId());
         telemetry.addData("Tag range (in)", goalRangeInches);
         telemetry.addData("Tag bearing (deg)", goalBearingDegrees);
         telemetry.addData("Placeholder BLUE goal field pose (in)", "X=%.1f Y=%.1f", BLUE_GOAL_X_INCHES, BLUE_GOAL_Y_INCHES);
@@ -121,6 +127,7 @@ public class UseThisOne2627_BLUE extends OpMode {
         intake1.setPower(gamepad1.b ? 1.0 : 0.0);
         intake2.setPower(gamepad1.y ? 1.0 : 0.0);
         outtake.setPower(gamepad1.a ? 1.0 : 0.0);
+
         if (gamepad1.left_bumper) {
             driveFieldRelative(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
         } else {
@@ -142,15 +149,18 @@ public class UseThisOne2627_BLUE extends OpMode {
                     enterState(AutoState.APPROACH);
                 }
                 break;
+
             case APPROACH:
                 AprilTagSingleDetection current = findGoalTag();
                 if (current == null) {
                     failAuto("BLUE goal tag lost");
                     break;
                 }
+
                 updateGoalData(current);
                 double rotate = goalBearingDegrees > AIM_DEADBAND_DEGREES ? -0.18
                         : goalBearingDegrees < -AIM_DEADBAND_DEGREES ? 0.18 : 0.0;
+
                 if (goalRangeInches <= GOAL_STANDOFF_INCHES
                         && Math.abs(goalBearingDegrees) <= AIM_DEADBAND_DEGREES) {
                     drive(0, 0, 0);
@@ -164,6 +174,7 @@ public class UseThisOne2627_BLUE extends OpMode {
                     drive(forward, 0.0, rotate);
                 }
                 break;
+
             case SPIN_UP:
                 drive(0, 0, 0);
                 double targetVelocity = calculateLauncherVelocity();
@@ -175,6 +186,7 @@ public class UseThisOne2627_BLUE extends OpMode {
                     failAuto("Launcher did not reach speed");
                 }
                 break;
+
             case FEED:
                 drive(0, 0, 0);
                 outtake.setVelocity(calculateLauncherVelocity());
@@ -186,27 +198,36 @@ public class UseThisOne2627_BLUE extends OpMode {
                     enterState(AutoState.DONE);
                 }
                 break;
+
             case DONE:
             case ERROR:
                 drive(0, 0, 0);
                 stopMechanisms();
                 break;
+
             case IDLE:
                 break;
         }
     }
 
-    // FTC SDK 12 returns base detections that may represent a tag cluster or a single tag.
-    // Only single-tag detections expose an AprilTag ID and ftcPose.
+    private boolean isBlueGoalTag(int id) {
+        for (int goalId : BLUE_GOAL_TAG_IDS) {
+            if (id == goalId) return true;
+        }
+        return false;
+    }
+
     private AprilTagSingleDetection findGoalTag() {
         List<AprilTagDetection> detections = aprilTag.getDetections();
         if (detections == null) return null;
+
         AprilTagSingleDetection closest = null;
         double closestRange = Double.POSITIVE_INFINITY;
+
         for (AprilTagDetection detection : detections) {
             if (!(detection instanceof AprilTagSingleDetection)) continue;
             AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
-            if (single.id == GOAL_TAG_ID && single.metadata != null && single.ftcPose != null
+            if (isBlueGoalTag(single.id) && single.metadata != null && single.ftcPose != null
                     && single.ftcPose.range < closestRange) {
                 closest = single;
                 closestRange = single.ftcPose.range;
@@ -215,14 +236,24 @@ public class UseThisOne2627_BLUE extends OpMode {
         return closest;
     }
 
+    private String getVisibleGoalTagId() {
+        List<AprilTagDetection> detections = aprilTag.getDetections();
+        if (detections == null) return "None";
+        for (AprilTagDetection detection : detections) {
+            if (detection instanceof AprilTagSingleDetection) {
+                AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
+                if (isBlueGoalTag(single.id)) return String.valueOf(single.id);
+            }
+        }
+        return "None";
+    }
+
     private void updateGoalData(AprilTagSingleDetection goal) {
-        // FTC AprilTag ftcPose.range is inches; preserve that unit for the approach calculation.
         goalBearingDegrees = normalizeDegrees(goal.ftcPose.bearing + CAMERA_YAW_DEGREES);
         goalRangeInches = goal.ftcPose.range;
     }
 
     private double calculateLauncherVelocity() {
-        // PLACEHOLDER: replace the example curve with measured launch velocity vs. distance data.
         if (goalRangeInches < 0) return LAUNCHER_VELOCITY_TICKS_PER_SECOND;
         double normalized = Math.max(0.0, Math.min(1.0, (goalRangeInches - 12.0) / 108.0));
         return LAUNCHER_VELOCITY_TICKS_PER_SECOND * (0.95 + 0.10 * normalized);
@@ -263,7 +294,8 @@ public class UseThisOne2627_BLUE extends OpMode {
         double fr = forward - right - rotate;
         double bl = forward - right + rotate;
         double br = forward + right - rotate;
-        double max = Math.max(1.0, Math.max(Math.max(Math.abs(fl), Math.abs(fr)), Math.max(Math.abs(bl), Math.abs(br))));
+        double max = Math.max(1.0, Math.max(Math.max(Math.abs(fl), Math.abs(fr)),
+                Math.max(Math.abs(bl), Math.abs(br))));
         frontLeftDrive.setPower(fl / max);
         frontRightDrive.setPower(fr / max);
         backLeftDrive.setPower(bl / max);
