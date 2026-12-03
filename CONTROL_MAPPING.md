@@ -6,25 +6,40 @@ This note describes the current RED and BLUE competition OpModes.
 
 | Input | Action |
 | --- | --- |
-| Left bumper | Select LEFT side of the goal (selection/telemetry only) |
-| Right bumper | Select RIGHT side of the goal (selection/telemetry only) |
-| START | Toggle robot-relative / field-relative manual driving |
+| Left trigger | Select LEFT goal side (selection only; does not start a path yet) |
+| Right trigger | Select RIGHT goal side (selection only; does not start a path yet) |
+| Hold left bumper | Temporarily drive robot-relative |
+| No left bumper | Drive field-relative using IMU heading |
+| Hold right bumper | Stop drivetrain output; reserved to cancel the Pedro follower when integrated |
 | Left stick | Forward/back and strafe |
 | Right stick X | Rotate |
-| X | Reset IMU yaw |
+| X | Reset IMU yaw (field-relative reference) |
 | A | Manually run outtake while held |
 | B | Manually run intake 1 while held |
 | Y | Manually run intake 2 while held |
 
-Side selection is edge-triggered and does not currently move the robot. Pedro Pathing and localization are not integrated, and no autonomous path should be assumed to run. The old trigger-based AprilTag approach/shoot sequence has been removed from these competition OpModes. AprilTag detection remains diagnostic and live camera view is enabled.
+Triggers are treated as pressed above 0.5 and selection is edge-triggered. Pressing both triggers together leaves the current selection unchanged. Left/right means the named destination on the field; its pose/heading has not yet been measured.
 
-## Robot-dependent work still required
+Pedro Pathing and Pinpoint localization are not integrated. Trigger selection currently records and displays a destination only. Right bumper stops the manual drivetrain while held; because no path follower exists yet, it cannot cancel a Pedro path today. When a follower is added, its update/start logic must explicitly honor right-bumper cancellation.
 
-- Verify the official season goal tag IDs and field layout; the current RED list is 31–37 (seven IDs), BLUE is 38–45 (eight IDs).
-- Identify and configure the localization hardware (for example Pinpoint or odometry pods), then perform Pedro tuning.
-- Define measured field poses/headings for the left and right goal-side destinations.
-- Confirm drive motor directions, IMU orientation, camera mounting, and safe manual controls on the real robot.
-- Add navigation only after those values are measured and tested in a clear, controlled area.
-- Confirm goal-down state manually before firing unless a reliable sensor-based test is later implemented.
+## Known hardware information
 
-Do not treat bumper selection as a completed pathing feature; it currently records and displays the selected side for the future Pedro integration.
+- Drive motors: `frontL`, `frontR`, `backL`, `backR`
+- Mechanisms: `intake1`, `intake2`, `outtake`
+- IMU configuration name: `imu`
+- IMU orientation in code: logo BACKWARD, USB UP
+- Team reports a goBILDA Pinpoint unit with X/Y odometry wheels and a Z-rotation/heading sensor, connected over I2C. The exact Robot Configuration device name and measured pod geometry are still needed.
+- Estimated wheel diameter: 3 inches (unverified)
+- Camera use is undecided. Competition OpModes no longer require a webcam; `AprilTagViewer.java` remains a separate camera diagnostic.
+
+## Still needed before Pedro path following
+
+- Exact Pinpoint device name shown in the FTC Robot Configuration
+- Pinpoint X/Y pod offsets and encoder directions / resolution details
+- Confirmed wheel diameter and any gear ratio (do not assume 3 inches until measured)
+- Robot starting pose and calibrated field coordinate convention
+- Measured LEFT and RIGHT goal destination poses, including final headings
+- Pedro version and FTC SDK version from the Android Studio project
+- Hardware test of IMU heading zero and motor directions
+
+No autonomous path or shooting action has been implemented. Verify the measurements and test all movement at low speed in a clear, controlled area before relying on field-relative or automatic movement.

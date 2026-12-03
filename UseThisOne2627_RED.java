@@ -6,41 +6,24 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
-
-import java.util.List;
 
 /**
- * RED manual-drive and vision diagnostic OpMode.
- * Bumpers select a desired goal side for future Pedro Pathing integration.
- * Side selection currently displays telemetry only; it does not initiate navigation.
+ * RED manual-drive OpMode with goal-side selection controls prepared for Pedro Pathing.
+ * Pedro Pathing is not integrated yet: triggers select a side, but do not launch a path.
  */
 @TeleOp(name = "Competition - RED", group = "Robot")
 public class UseThisOne2627_RED extends OpMode {
     private enum GoalSide { NOT_SELECTED, LEFT, RIGHT }
 
-    private static final String CAMERA_NAME = "Webcam 1";
-    // Team-provided IDs. Verify the official season field artwork; the RED count is currently seven.
-    private static final int[] RED_GOAL_TAG_IDS = {31, 32, 33, 34, 35, 36, 37};
-
     private DcMotor frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive;
     private DcMotor intake1, intake2;
     private DcMotorEx outtake;
     private IMU imu;
-    private AprilTagProcessor aprilTag;
-    private VisionPortal visionPortal;
 
     private GoalSide selectedGoalSide = GoalSide.NOT_SELECTED;
-    private boolean previousLeftBumper;
-    private boolean previousRightBumper;
-    private boolean previousStart;
-    private boolean fieldRelativeMode;
+    private boolean previousLeftTrigger;
+    private boolean previousRightTrigger;
 
     @Override
     public void init() {
@@ -65,36 +48,21 @@ public class UseThisOne2627_RED extends OpMode {
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.BACKWARD,
                 RevHubOrientationOnRobot.UsbFacingDirection.UP)));
-
-        aprilTag = new AprilTagProcessor.Builder().build();
-        visionPortal = new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME))
-                .enableLiveView(true)
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
-                .addProcessor(aprilTag)
-                .build();
     }
 
     @Override
     public void loop() {
-        boolean leftBumper = gamepad1.left_bumper;
-        boolean rightBumper = gamepad1.right_bumper;
-        boolean startButton = gamepad1.start;
+        boolean leftTrigger = gamepad1.left_trigger > 0.5;
+        boolean rightTrigger = gamepad1.right_trigger > 0.5;
 
-        // Select a goal side only on a fresh, unambiguous bumper press.
-        if (leftBumper && !previousLeftBumper && !rightBumper) {
+        // Triggers choose the target side on a fresh press. Pressing both does not change selection.
+        if (leftTrigger && !previousLeftTrigger && !rightTrigger) {
             selectedGoalSide = GoalSide.LEFT;
-        } else if (rightBumper && !previousRightBumper && !leftBumper) {
+        } else if (rightTrigger && !previousRightTrigger && !leftTrigger) {
             selectedGoalSide = GoalSide.RIGHT;
         }
-        previousLeftBumper = leftBumper;
-        previousRightBumper = rightBumper;
-
-        // START toggles field-relative manual drive so bumpers remain available for side selection.
-        if (startButton && !previousStart) {
-            fieldRelativeMode = !fieldRelativeMode;
-        }
-        previousStart = startButton;
+        previousLeftTrigger = leftTrigger;
+        previousRightTrigger = rightTrigger;
 
         if (gamepad1.x) imu.resetYaw();
         intake1.setPower(gamepad1.b ? 1.0 : 0.0);
@@ -104,55 +72,27 @@ public class UseThisOne2627_RED extends OpMode {
         double forward = -gamepad1.left_stick_y;
         double right = gamepad1.left_stick_x;
         double rotate = gamepad1.right_stick_x;
-        if (fieldRelativeMode) {
-            driveFieldRelative(forward, right, rotate);
-        } else {
+
+        // Field-relative is the normal mode. Hold LB for temporary robot-relative control.
+        // RB stops drivetrain output now and is the reserved Pedro follower-cancel control.
+        if (gamepad1.right_bumper) {
+            drive(0, 0, 0);
+        } else if (gamepad1.left_bumper) {
             drive(forward, right, rotate);
+        } else {
+            driveFieldRelative(forward, right, rotate);
         }
 
-        reportAprilTags();
         telemetry.addData("Alliance", "RED");
         telemetry.addData("Selected goal side", selectedGoalSide);
-        telemetry.addData("Navigation", "Not connected; Pedro Pathing not integrated");
-        telemetry.addData("Drive mode", fieldRelativeMode ? "Field-relative" : "Robot-relative");
-        telemetry.addLine("LB/RB select LEFT/RIGHT goal side (selection only)");
-        telemetry.addLine("START toggles field-relative drive; X resets yaw");
-        telemetry.addLine("Sticks drive; A=outtake, B/Y=intakes. No automatic navigation.");
+        telemetry.addData("Pedro Pathing", "Not integrated; selection does not start movement");
+        telemetry.addData("Drive mode", gamepad1.left_bumper ? "Robot-relative (LB held)" : "Field-relative");
+        telemetry.addData("IMU yaw (deg)", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
+        telemetry.addLine("LT=LEFT goal; RT=RIGHT goal (selection only)");
+        telemetry.addLine("Hold LB=robot-relative; otherwise field-relative");
+        telemetry.addLine("Hold RB=stop drivetrain / future Pedro cancel; X=reset yaw");
+        telemetry.addLine("Sticks drive; A=outtake, B=intake1, Y=intake2");
         telemetry.update();
-    }
-
-    private void reportAprilTags() {
-        List<AprilTagDetection> detections = aprilTag.getDetections();
-        telemetry.addData("AprilTag detections", detections == null ? 0 : detections.size());
-        if (detections == null || detections.isEmpty()) {
-            telemetry.addLine("No tags detected");
-            return;
-        }
-
-        for (AprilTagDetection detection : detections) {
-            if (detection instanceof AprilTagSingleDetection) {
-                AprilTagSingleDetection single = (AprilTagSingleDetection) detection;
-                telemetry.addLine("Tag ID " + single.id + (isRedGoalTag(single.id) ? " (RED set)" : ""));
-                if (single.ftcPose != null) {
-                    telemetry.addLine(String.format("  Range %.1f in | Bearing %.1f deg | Pitch/Roll/Yaw %.1f/%.1f/%.1f deg",
-                            single.ftcPose.range, single.ftcPose.bearing,
-                            single.ftcPose.pitch, single.ftcPose.roll, single.ftcPose.yaw));
-                } else {
-                    telemetry.addLine("  Pose unavailable (tag metadata/calibration may be needed)");
-                }
-            } else if (detection instanceof AprilTagClusterDetection) {
-                AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
-                telemetry.addLine("AprilTag cluster detected");
-                telemetry.addData("Cluster tags found (%)", cluster.percentClusterFound);
-            }
-        }
-    }
-
-    private boolean isRedGoalTag(int id) {
-        for (int goalId : RED_GOAL_TAG_IDS) {
-            if (id == goalId) return true;
-        }
-        return false;
     }
 
     private void driveFieldRelative(double forward, double right, double rotate) {
@@ -184,6 +124,5 @@ public class UseThisOne2627_RED extends OpMode {
         if (intake1 != null) intake1.setPower(0);
         if (intake2 != null) intake2.setPower(0);
         if (outtake != null) outtake.setPower(0);
-        if (visionPortal != null) visionPortal.close();
     }
 }

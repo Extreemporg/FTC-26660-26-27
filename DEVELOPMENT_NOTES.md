@@ -1,48 +1,42 @@
 # Offline development and robot-access checklist
 
-This repository currently stores Java source files at the repository root; it is not a complete FTC Android Studio project (there is no Gradle wrapper, `TeamCode` module, or FTC SDK configuration here). Keep editing and reviewing these files on GitHub if desired, then copy them into the matching package in your FTC SDK project in Android Studio.
+This repository stores source and notes at its root; it is not a complete FTC Android Studio project. There is no Gradle wrapper, `TeamCode` module, or FTC SDK configuration here. Review and edit the source here, then copy the files into the matching package of the actual FTC project in Android Studio.
 
-## Camera-only AprilTag test
+## Current competition controls
 
-`AprilTagViewer.java` is a diagnostic OpMode that maps only `Webcam 1` and an AprilTag processor. It does not map or command drive, intake, or launcher motors.
+- Left trigger selects LEFT goal side.
+- Right trigger selects RIGHT goal side.
+- Hold left bumper for robot-relative drive; otherwise manual drive is field-relative.
+- Hold right bumper to stop drivetrain output. It is reserved to cancel a Pedro follower once one exists.
+- The triggers only select/display a side. They do not currently initiate motion.
+- A/B/Y continue to run outtake/intake1/intake2 while held; X resets IMU yaw.
 
-To use it after bringing the code into a valid FTC SDK project:
+## Known robot details from the team
 
-1. Copy `AprilTagViewer.java` into `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
-2. Confirm the Robot Configuration has a webcam named exactly `Webcam 1`.
-3. Build and install the app.
-4. Select **AprilTag Viewer (Camera Only)**, press Init and Start.
-5. In Driver Station, open **⋮ > Camera Stream**. Telemetry reports the recognized IDs and pose when available.
+- Drive names: `frontL`, `frontR`, `backL`, `backR`; directions are set in the Java source.
+- Mechanism names: `intake1`, `intake2`, `outtake`.
+- IMU name `imu`, configured orientation Logo BACKWARD / USB UP.
+- goBILDA Pinpoint with X and Y odometry wheels and heading sensor, connected through I2C; exact configured device name and pod offsets are not yet known.
+- Estimated drive-wheel diameter is 3 inches, not measured/confirmed.
+- Camera use is undecided. Main competition OpModes do not require the camera; `AprilTagViewer.java` remains available for camera diagnostics.
 
-The viewer uses the FTC SDK's configured/default AprilTag library. A tag can be detected by its ID while its pose/name is unavailable if the installed SDK tag library does not contain its metadata. Confirm that the actual game tags and the season's SDK library agree before using their pose for navigation.
+## Pedro setup after opening the project in Android Studio
 
-## Current competition OpMode status
+1. Start from the FTC Android Studio project that matches the team's FTC SDK version.
+2. Add the official Pedro Pathing dependency/version from its current Quickstart to the `TeamCode` module, then Gradle-sync and build.
+3. Find the exact Pinpoint device name in the FTC Robot Configuration. Map the Pinpoint and confirm it is on the expected I2C bus.
+4. Copy the Pedro Quickstart's Pinpoint/localizer configuration that matches the chosen Pedro release. Do not copy class names from old snippets without checking that release's API.
+5. Measure and configure Pinpoint X/Y pod offsets, encoder directions, resolution, and the robot's coordinate convention. Confirm the 3-inch estimate by measuring the actual wheel and account for any gearing.
+6. Add a dedicated localization diagnostic OpMode that reports pose and heading only; initially do not follow paths.
+7. On the robot, verify heading and X/Y motion with small, controlled movements, then run the tuning procedures supplied for that Pedro release.
+8. Record measured start pose and the LEFT/RIGHT target poses and headings. Leave them unset until the field layout and robot start positions are known.
+9. Integrate follower updates into a controlled OpMode. The left/right triggers should choose the intended target; right bumper must cancel the follower and command zero drive; preserve manual field-relative drive when no path is active.
+10. Test on blocks / at low speed in a clear area before increasing speed. Keep launcher and intakes disabled while testing localization and paths.
 
-- RED goal IDs in source: `31–37` (seven IDs, based on the team-provided list; verify against the official field artwork because the team previously expected eight red tags).
-- BLUE goal IDs in source: `38–45`.
-- Feed duration in source: `2.0` seconds; this is a requested initial value, not hardware-tested.
-- Pedro Pathing is **not integrated**.
-- Camera yaw, tag placements, field coordinates, stand-off, launcher velocity, wheel/odometry constants, goal-down detection, and actual mechanism behavior are **not calibrated**.
-- A tag being visible does not establish that the goal is down.
+## Safety and verification
 
-**Do not run the automatic drive/shoot sequence on a robot until the goal IDs are verified, automatic motion is deliberately enabled, and the drive, localization, camera, launcher, and feed behavior have been tested in a clear, controlled area.** Keep the robot restrained or wheels elevated for initial motor-direction checks; remove game pieces and disable the launcher during drive testing.
-
-## Safe work possible without the robot
-
-- Review and organize the code and constants.
-- Verify official AprilTag PDFs/field layout and correct the red-ID count if needed.
-- Prepare the Android Studio FTC SDK project and ensure the source package matches `org.firstinspires.ftc.teamcode`.
-- Add pure logic tests for tag-set membership and state transitions once a test/build project exists.
-- Record the hardware configuration names and, when access returns, measure the camera mount, robot dimensions, drive geometry, and chosen localization hardware.
-- Integrate Pedro Pathing only after the actual localization hardware and measurements are known.
-
-## Before first robot test
-
-- Check out the current GitHub `main` branch and confirm the files copied are the latest versions.
-- Verify FTC SDK version/API compatibility by building in the actual FTC project. This source-only repository cannot run a real Gradle build.
-- Verify every configured device name and motor direction.
-- Verify camera stream and tag detection with `AprilTagViewer` before running competition code.
-- Confirm tag ID and pose measurements against official field data.
-- Test drive directions at low power with no game pieces and an operator ready to stop.
-- Calibrate localization and run Pedro tuning OpModes before attempting autonomous paths.
-- Test launcher and feed separately, with appropriate physical safeguards, before enabling automated firing.
+- Tag IDs `31–37` (RED) and `38–45` (BLUE) are team-provided lists and must be checked against official season field artwork. Red currently has seven IDs.
+- Seeing a tag does not establish that a goal is down.
+- Launcher speed, feed timing, goal-down state, camera mount, Pinpoint offsets, field poses, wheel measurements, and path tuning are not validated.
+- The competition OpModes currently do not use AprilTags or start autonomous motion. The camera viewer is a separate diagnostic.
+- Build against the actual FTC SDK and Pedro versions in Android Studio; this source-only GitHub repository cannot verify compilation.
