@@ -28,18 +28,19 @@ Pedro Pathing and Pinpoint localization are not integrated. Trigger selection cu
 - Mechanisms: `intake1`, `intake2`, `outtake`
 - IMU configuration name: `imu`
 - IMU orientation in code: logo BACKWARD, USB UP
+- Team-reported drive motors: REV HD Hex with a 20:1 UltraPlanetary reduction
 - Team reports a goBILDA Pinpoint unit with X/Y odometry wheels and a Z-rotation/heading sensor, connected over I2C. The exact Robot Configuration device name and measured pod geometry are still needed.
-- Estimated wheel diameter: 3 inches (unverified)
+- Team-reported drive-wheel diameter: 4 inches
 - Camera use is undecided. Competition OpModes no longer require a webcam; `AprilTagViewer.java` remains a separate camera diagnostic.
 
 ## Still needed before Pedro path following
 
 - Exact Pinpoint device name shown in the FTC Robot Configuration
 - Pinpoint X/Y pod offsets and encoder directions / resolution details
-- Confirmed wheel diameter and any gear ratio (do not assume 3 inches until measured)
+- Verify the reported 20:1 reduction is the complete motor-to-wheel ratio and calibrate actual travel; measure Pinpoint odometry-wheel dimensions separately
 - Robot starting pose and calibrated field coordinate convention
 - Measured LEFT and RIGHT goal destination poses, including final headings
 - Pedro version and FTC SDK version from the Android Studio project
 - Hardware test of IMU heading zero and motor directions
 
-No autonomous path or shooting action has been implemented. Verify the measurements and test all movement at low speed in a clear, controlled area before relying on field-relative or automatic movement.
+No autonomous path-following or shooting action has been implemented. Verify encoder/gearing assumptions and test all movement at low speed in a clear, controlled area before relying on field-relative or automatic movement.

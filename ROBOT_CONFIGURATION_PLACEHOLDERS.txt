@@ -30,6 +30,8 @@
 // HARDWARE PLACEHOLDERS:
 // goBILDA Pinpoint: exact device name, I2C port, pod locations, offsets, wheel diameter,
 // encoder directions, encoder resolution, and mounting orientation are not yet verified.
-// 3-inch wheel size is only an estimate and must be measured before localization tuning.
+// Drive wheels are team-reported as 4 inches; drive motors are REV HD Hex with a reported 20:1 UltraPlanetary.
+// Verify any external gearing and calibrate actual travel for drive code.
+// Pinpoint odometry pod wheel size and geometry remain unverified.
 
 // IMU: configuration name "imu"; LogoFacingDirection.BACKWARD; UsbFacingDirection.UP.
