@@ -3,7 +3,7 @@ ROBOT CONFIGURATION NOTES — MIT-LICENSED PROJECT
 PLACEHOLDER ROBOT GEOMETRY
 ==========================
 Robot size: 18.0 x 18.0 x 18.0 inches (PLACEHOLDER)
-Wheel diameter: approximately 3 inches (ESTIMATE — not confirmed)
+Drive-wheel diameter: 4 inches (team-reported; motor encoder counts and gearing still need verification)
 
 PLACEMENT PLACEHOLDERS
 ======================

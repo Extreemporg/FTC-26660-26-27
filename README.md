@@ -4,12 +4,13 @@ This repository contains source and development notes for FIRST Tech Challenge T
 
 ## Repository status
 
-The active RED and BLUE competition OpModes are manual-drive programs. AprilTag detection and Pedro Pathing are not being used to move or fire the robot automatically yet.
+The active RED and BLUE competition OpModes are manual-drive programs. `EncoderForwardAuto.java` is a separate, short encoder-based straight-drive example. AprilTag detection and Pedro Pathing are not being used to move or fire the robot automatically yet.
 
 ## Active programs
 
 - **`UseThisOne2627_RED.java`** — RED alliance manual drive and goal-side selection
 - **`UseThisOne2627_BLUE.java`** — BLUE alliance manual drive and goal-side selection
+- **`EncoderForwardAuto.java`** — short encoder-based forward autonomous; encoder counts and gearing are placeholders to calibrate (4-inch drive wheel)
 - **`AprilTagViewer.java`** — camera-only AprilTag diagnostic; no motors are controlled
 - **`ROBOT_CONFIGURATION_PLACEHOLDERS.md`** — hardware and measurement placeholders
 - **`ROBOT_CONFIGURATION_PLACEHOLDERS.txt`** — compact configuration and control summary
@@ -46,7 +47,7 @@ Goal-side selection is currently telemetry/state only. The triggers do not follo
 - IMU orientation: `LogoFacingDirection.BACKWARD`, `UsbFacingDirection.UP`
 - Drive motor directions are represented in the RED and BLUE source files
 - goBILDA Pinpoint is intended for continuous Pedro field localization
-- Estimated/approximate 3-inch wheel diameter
+- Team-reported 4-inch drive-wheel diameter
 - Initial placeholder robot dimensions: `18 × 18 × 18 inches`
 
 ### Not yet confirmed
