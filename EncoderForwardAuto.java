@@ -40,9 +40,10 @@ public class EncoderForwardAuto extends LinearOpMode {
     private static final double MOVE_POWER = 0.25;
     private static final double MAX_RUN_SECONDS = 5.0;
 
-    // Verify encoder counts and gearing on the robot; the 4-inch drive-wheel size is team-reported.
-    private static final double MOTOR_TICKS_PER_REV = 537.7;
-    private static final double MOTOR_REVS_PER_WHEEL_REV = 1.0;
+    // REV HD Hex encoder: 28 counts per motor revolution; reported UltraPlanetary reduction: 20:1.
+    // This assumes each wheel is driven directly by the gearbox output.
+    private static final double MOTOR_TICKS_PER_REV = 28.0;
+    private static final double MOTOR_REVS_PER_WHEEL_REV = 20.0;
     private static final double WHEEL_DIAMETER_INCHES = 4.0;
 
     private DcMotor frontLeftDrive;
@@ -66,7 +67,7 @@ public class EncoderForwardAuto extends LinearOpMode {
         setDriveMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         telemetry.addLine("Ready: drive forward 12 inches using encoders.");
-        telemetry.addLine("Verify encoder and wheel calibration before running.");
+        telemetry.addLine("Verify wheel connection and travel distance before competition use.");
         telemetry.update();
 
         waitForStart();

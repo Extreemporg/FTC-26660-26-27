@@ -10,7 +10,7 @@ The active RED and BLUE competition OpModes are manual-drive programs. `EncoderF
 
 - **`UseThisOne2627_RED.java`** — RED alliance manual drive and goal-side selection
 - **`UseThisOne2627_BLUE.java`** — BLUE alliance manual drive and goal-side selection
-- **`EncoderForwardAuto.java`** — short encoder-based forward autonomous; encoder counts and gearing are placeholders to calibrate (4-inch drive wheel)
+- **`EncoderForwardAuto.java`** — short encoder-based forward autonomous for a reported 20:1 REV HD Hex setup and 4-inch drive wheel; verify actual travel
 - **`AprilTagViewer.java`** — camera-only AprilTag diagnostic; no motors are controlled
 - **`ROBOT_CONFIGURATION_PLACEHOLDERS.md`** — hardware and measurement placeholders
 - **`ROBOT_CONFIGURATION_PLACEHOLDERS.txt`** — compact configuration and control summary
@@ -46,6 +46,7 @@ Goal-side selection is currently telemetry/state only. The triggers do not follo
 - IMU name: `imu`
 - IMU orientation: `LogoFacingDirection.BACKWARD`, `UsbFacingDirection.UP`
 - Drive motor directions are represented in the RED and BLUE source files
+- Team-reported drive motors: REV HD Hex with a 20:1 UltraPlanetary reduction
 - goBILDA Pinpoint is intended for continuous Pedro field localization
 - Team-reported 4-inch drive-wheel diameter
 - Initial placeholder robot dimensions: `18 × 18 × 18 inches`
