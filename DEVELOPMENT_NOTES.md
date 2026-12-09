@@ -1,43 +1,59 @@
-# Offline development and robot-access checklist
+# Development and robot-test checklist
 
-This repository stores source and notes at its root; it is not a complete FTC Android Studio project. There is no Gradle wrapper, `TeamCode` module, or FTC SDK configuration here. Review and edit the source here, then copy the files into the matching package of the actual FTC project in Android Studio.
+This repository contains source in `Source Code/` and notes only; it has no Gradle wrapper, `TeamCode` module, or FTC SDK configuration. Copy the intended Java files from `Source Code/` into the matching package of the team's Android Studio FTC project.
 
-## Current competition controls
+## Retained source files
 
-- Left trigger selects LEFT goal side.
-- Right trigger selects RIGHT goal side.
-- Hold left bumper for robot-relative drive; otherwise manual drive is field-relative.
-- Hold right bumper to stop drivetrain output. It is reserved to cancel a Pedro follower once one exists.
-- The triggers only select/display a side. They do not currently initiate motion.
-- A/B/Y continue to run outtake/intake1/intake2 while held; X resets IMU yaw.
+- `Source Code/UseThisOne2627.java` is the selected TeleOp.
+- `Source Code/UseThisOne2627OuttakeTuner.java` is the separate outtake measurement OpMode.
+- `Source Code/UseThisOne2627_RED.java` and `Source Code/UseThisOne2627_BLUE.java` are restored manual alliance alternatives. They use older open-loop outtake controls.
+- `Source Code/EncoderForwardAuto.java` is an encoder-drive example with unverified gearing assumptions.
 
-## Known robot details from the team
+No AprilTag or camera source is retained.
 
-- Drive names: `frontL`, `frontR`, `backL`, `backR`; directions are set in the Java source.
-- Mechanism names: `intake1`, `intake2`, `outtake`.
-- IMU name `imu`, configured orientation Logo BACKWARD / USB UP.
-- goBILDA Pinpoint with X and Y odometry wheels and heading sensor, connected through I2C; exact configured device name and pod offsets are not yet known.
-- Team-reported drive setup: 4-inch wheels and REV HD Hex motors with a 20:1 UltraPlanetary reduction; verify any external gearing and actual travel.
-- Camera use is undecided. Main competition OpModes do not require the camera; `AprilTagViewer.java` remains available for camera diagnostics.
+## Selected TeleOp controls
 
-## Pedro setup after opening the project in Android Studio
+- Left stick: translate; right stick X: rotate.
+- Hold left bumper for field-relative drive; otherwise drive robot-relative.
+- X resets IMU yaw.
+- Hold A to run the encoder-velocity-controlled outtake.
+- Hold right trigger to request gate opening. Both installed gates open only while A is held and measured speed stays within 3% of target for 0.20 seconds.
+- B / D-pad left run intake 1 forward/reverse; Y / D-pad right run intake 2 forward/reverse. Opposite directions together stop that intake.
+- Right bumper and left trigger have no special function.
 
-1. Start from the FTC Android Studio project that matches the team's FTC SDK version.
-2. Add the official Pedro Pathing dependency/version from its current Quickstart to the `TeamCode` module, then Gradle-sync and build.
-3. Find the exact Pinpoint device name in the FTC Robot Configuration. Map the Pinpoint and confirm it is on the expected I2C bus.
-4. Copy the Pedro Quickstart's Pinpoint/localizer configuration that matches the chosen Pedro release. Do not copy class names from old snippets without checking that release's API.
-5. Measure and configure Pinpoint X/Y pod offsets, encoder directions, resolution, and the robot's coordinate convention. Verify the 20:1 motor-to-wheel reduction assumed by `EncoderForwardAuto.java` and its actual travel; measure Pinpoint pod wheels independently.
-6. Add a dedicated localization diagnostic OpMode that reports pose and heading only; initially do not follow paths.
-7. On the robot, verify heading and X/Y motion with small, controlled movements, then run the tuning procedures supplied for that Pedro release.
-8. Record measured start pose and the LEFT/RIGHT target poses and headings. Leave them unset until the field layout and robot start positions are known.
-9. Integrate follower updates into a controlled OpMode. The left/right triggers should choose the intended target; right bumper must cancel the follower and command zero drive; preserve manual field-relative drive when no path is active.
-10. Test on blocks / at low speed in a clear area before increasing speed. Keep launcher and intakes disabled while testing localization and paths.
-11. Before running `EncoderForwardAuto.java`, verify the full motor-to-wheel reduction and check its short travel distance at low power in a clear area.
+The outtake target defaults to 0; set it to a measured positive value from the tuner before A will spin the motor. Gate servos are optional until installed. If either is absent, the TeleOp reports that gate release is unavailable.
 
-## Safety and verification
+## Outtake velocity tuning
 
-- Tag IDs `31–37` (RED) and `38–45` (BLUE) are team-provided lists and must be checked against official season field artwork. Red currently has seven IDs.
-- Seeing a tag does not establish that a goal is down.
-- Launcher speed, feed timing, goal-down state, camera mount, Pinpoint offsets, field poses, wheel measurements, and path tuning are not validated.
-- The competition OpModes currently do not use AprilTags or start autonomous motion. The camera viewer is a separate diagnostic.
-- Build against the actual FTC SDK and Pedro versions in Android Studio; this source-only GitHub repository cannot verify compilation.
+Use `Source Code/UseThisOne2627OuttakeTuner.java` separately from the competition TeleOp. It only maps `outtake`, starts at 10% power after Start, and uses A/B for 10% steps and Y/X for 1% steps. It reports measured ticks/second, wheel RPM, and wheel surface speed. It does not feed game pieces or actuate gates.
+
+The wheel model currently assumes 3-inch wheels and direct drive. Verify motor encoder ticks/revolution, actual wheel diameter and gearing, and rotation direction. The selected TeleOp target is 0 until a measured speed is entered, so the launcher remains stopped by default. Measure wheel speed with the robot secured and ball path clear; validate shot performance separately in a controlled area.
+
+Optional ballistic targeting is disabled. To evaluate it later, measure fixed shot distance, launcher exit and target heights, launch angle, and ball speed relative to wheel surface speed. Do not enable until these values are measured and checked.
+
+## Known hardware information
+
+- Drive motor names: `frontL`, `frontR`, `backL`, `backR`
+- Mechanism names: `intake1`, `intake2`, `outtake`
+- IMU name/orientation: `imu`; logo BACKWARD, USB UP
+- Team-reported drive wheels: 4-inch diameter
+- Team-reported drive motor setup: REV HD Hex with 20:1 UltraPlanetary reduction; external gearing and travel need verification
+- Team-reported launcher wheels: 3-inch diameter, direct drive; verify on the robot
+- Pinpoint is intended for future localization, but its configured name and pod measurements are not available
+
+## Before integrating localization or paths
+
+1. Confirm the Pinpoint device name and I2C connection in the FTC Robot Configuration.
+2. Measure pod positions, wheel sizes, encoder directions/resolution, mounting orientation, and robot dimensions.
+3. Add the Pedro release matching the team's actual FTC project and follow its current Pinpoint Quickstart.
+4. First run a pose-only diagnostic. Verify heading and X/Y movement with small, controlled movements.
+5. Measure start pose and intended goal poses/headings before adding path following.
+6. Preserve a clear cancellation path that commands zero drivetrain power. Keep launcher and intakes disabled during localization/path tests.
+
+## Before field use
+
+- Build against the actual Android Studio FTC project and SDK; this repository cannot verify compilation by itself.
+- Confirm each motor and servo name/direction/position in Robot Configuration.
+- Verify drive direction and encoder travel at low power.
+- Validate the outtake target, motor temperature, gate travel, and feed behavior under controlled conditions.
+- Keep an operator ready to stop the robot and follow applicable FTC and venue safety rules.

@@ -1,46 +1,46 @@
-# Gamepad controls and current navigation status
+# Selected TeleOp controls
 
-This note describes the current RED and BLUE competition OpModes.
+These controls apply to `Source Code/UseThisOne2627.java`.
 
-## Gamepad 1
-
-| Input | Action |
+| Gamepad 1 input | Action |
 | --- | --- |
-| Left trigger | Select LEFT goal side (selection only; does not start a path yet) |
-| Right trigger | Select RIGHT goal side (selection only; does not start a path yet) |
-| Hold left bumper | Temporarily drive robot-relative |
-| No left bumper | Drive field-relative using IMU heading |
-| Hold right bumper | Stop drivetrain output; reserved to cancel the Pedro follower when integrated |
 | Left stick | Forward/back and strafe |
 | Right stick X | Rotate |
-| X | Reset IMU yaw (field-relative reference) |
-| A | Manually run outtake while held |
-| B | Manually run intake 1 while held |
-| Y | Manually run intake 2 while held |
+| Hold left bumper | Field-relative drive using the IMU |
+| Release left bumper | Robot-relative drive |
+| X | Reset IMU yaw |
+| Hold A | Run outtake at the configured wheel surface-speed target |
+| Hold right trigger | Request gate release; gates open only if A is held, both servos are configured, and the outtake speed has stayed within 3% of target for 0.20 seconds |
+| B / D-pad left | Intake 1 forward / reverse |
+| Y / D-pad right | Intake 2 forward / reverse |
 
-Triggers are treated as pressed above 0.5 and selection is edge-triggered. Pressing both triggers together leaves the current selection unchanged. Left/right means the named destination on the field; its pose/heading has not yet been measured.
+Holding both directions for one intake stops that intake. The right bumper and left trigger have no special function. The outtake target defaults to 0, so A does not spin the motor until a positive measured speed is copied from the tuner into the source. Gate servos are optional until installed; after setting a target, the outtake can run without them, but gate release is unavailable unless both are configured. Configure them as `leftGate` and `rightGate` and calibrate their positions before use.
 
-Pedro Pathing and Pinpoint localization are not integrated. Trigger selection currently records and displays a destination only. Right bumper stops the manual drivetrain while held; because no path follower exists yet, it cannot cancel a Pedro path today. When a follower is added, its update/start logic must explicitly honor right-bumper cancellation.
+## Outtake velocity tuning OpMode
 
-## Known hardware information
+Run `Source Code/UseThisOne2627OuttakeTuner.java` separately from the competition TeleOp. It maps only the `outtake` motor, starts it at 10% power after Start, and measures encoder velocity. It assumes a 3-inch wheel directly driven by the motor; verify these values before using its calculated wheel speed.
+
+| Gamepad 1 input | Action |
+| --- | --- |
+| A / B | Increase / decrease motor power by 10% |
+| Y / X | Increase / decrease motor power by 1% |
+
+Each adjustment is one step per button press. Telemetry reports motor encoder ticks/second, wheel RPM, and wheel surface speed, plus a suggested `OUTTAKE_TARGET_SURFACE_SPEED_INCHES_PER_SECOND` value to copy into `Source Code/UseThisOne2627.java`. The tuner is open-loop: it measures speed at the selected power and does not regulate a target RPM or operate intakes/gates.
+
+## Launcher configuration
+
+The selected TeleOp target defaults to 0 and must be set from a measured tuner value before the outtake will run. Verify actual wheel diameter, motor encoder ticks/revolution, and gearing. Ballistic targeting is disabled and requires measured fixed distance, launcher/goal heights, launch angle, and ball speed per wheel surface speed before it can be considered.
+
+## Hardware and navigation notes
 
 - Drive motors: `frontL`, `frontR`, `backL`, `backR`
 - Mechanisms: `intake1`, `intake2`, `outtake`
-- IMU configuration name: `imu`
-- IMU orientation in code: logo BACKWARD, USB UP
-- Team-reported drive motors: REV HD Hex with a 20:1 UltraPlanetary reduction
-- Team reports a goBILDA Pinpoint unit with X/Y odometry wheels and a Z-rotation/heading sensor, connected over I2C. The exact Robot Configuration device name and measured pod geometry are still needed.
-- Team-reported drive-wheel diameter: 4 inches
-- Camera use is undecided. Competition OpModes no longer require a webcam; `AprilTagViewer.java` remains a separate camera diagnostic.
+- IMU configuration: `imu`, logo BACKWARD, USB UP
+- Team-reported drive wheels: 4 inches; reported REV HD Hex motors with 20:1 UltraPlanetary reduction. Verify full gearing and travel.
+- Team-reported outtake wheels: 3 inches and direct drive. Verify both on the actual mechanism.
+- Pinpoint/Pedro localization is not integrated into the selected TeleOp.
+- `Source Code/UseThisOne2627_RED.java` and `Source Code/UseThisOne2627_BLUE.java` are restored manual alternatives; their outtake controls do not use the tuner-based velocity target.
+- `Source Code/EncoderForwardAuto.java` is a separate 12-inch drive example; verify its assumptions before running.
+- No camera or AprilTag code is used by the retained programs.
 
-## Still needed before Pedro path following
-
-- Exact Pinpoint device name shown in the FTC Robot Configuration
-- Pinpoint X/Y pod offsets and encoder directions / resolution details
-- Verify the reported 20:1 reduction is the complete motor-to-wheel ratio and calibrate actual travel; measure Pinpoint odometry-wheel dimensions separately
-- Robot starting pose and calibrated field coordinate convention
-- Measured LEFT and RIGHT goal destination poses, including final headings
-- Pedro version and FTC SDK version from the Android Studio project
-- Hardware test of IMU heading zero and motor directions
-
-No autonomous path-following or shooting action has been implemented. Verify encoder/gearing assumptions and test all movement at low speed in a clear, controlled area before relying on field-relative or automatic movement.
+Build and test against the actual FTC SDK. Secure the robot, keep people clear of moving mechanisms, and verify motor direction and launcher settings at low power first.

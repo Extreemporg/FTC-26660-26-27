@@ -1,37 +1,51 @@
-// TODO: Replace this placeholder document after measuring the real robot.
-// PLACEMENT PLACEHOLDERS:
-// Pinpoint device name: "PINPOINT_UNCONFIGURED"
-// Pinpoint I2C port: "UNCONFIGURED"
-// Pinpoint X pod offset: "UNMEASURED inches"
-// Pinpoint Y pod offset: "UNMEASURED inches"
-// Pinpoint X encoder direction: "UNCONFIGURED"
-// Pinpoint Y encoder direction: "UNCONFIGURED"
-// Pinpoint wheel diameter: "UNMEASURED inches"
-// Camera configuration name: "UNCONFIGURED"
-// Camera mount location: "UNMEASURED X/Y/Z inches"
-// Camera yaw/pitch/roll: "UNMEASURED degrees"
-// Robot dimensions: 18.0 x 18.0 x 18.0 inches (PLACEHOLDER)
+FTC TEAM 26660 — ROBOT CONFIGURATION CHECKLIST
 
-// GAMEPAD CONTROLS (CONFIRMED):
-// Left trigger  = select LEFT goal side / future left-side Pedro target
-// Right trigger = select RIGHT goal side / future right-side Pedro target
-// Left bumper   = hold for robot-relative manual drive
-// Right bumper  = hold to stop / future Pedro follower cancel
-// Otherwise manual drive is field-relative
-// A = outtake; B = intake1; Y = intake2
-// X = reset IMU yaw; left stick = translation; right stick X = rotation
+SOURCE FOLDER: Source Code/
+SELECTED TELEOP: Source Code/UseThisOne2627.java
 
-// PEDRO LOCALIZATION:
-// Pinpoint is intended to tell Pedro the robot's field position and heading continuously.
-// A starting-point preset should not be required for follower localization once the robot
-// has a correctly configured Pinpoint localizer and a known initial field heading/pose.
-// Initial localization still requires calibration and a safe field test.
+REQUIRED ROBOT CONFIGURATION NAMES
+----------------------------------
+Drive:    frontL, frontR, backL, backR
+Intakes:  intake1, intake2
+Outtake:  outtake (encoder-equipped motor, correct motor type configured)
+IMU:      imu (Logo BACKWARD, USB UP in source)
+Gates:    leftGate and rightGate (optional until installed; both required for gate release)
 
-// HARDWARE PLACEHOLDERS:
-// goBILDA Pinpoint: exact device name, I2C port, pod locations, offsets, wheel diameter,
-// encoder directions, encoder resolution, and mounting orientation are not yet verified.
-// Drive wheels are team-reported as 4 inches; drive motors are REV HD Hex with a reported 20:1 UltraPlanetary.
-// Verify any external gearing and calibrate actual travel for drive code.
-// Pinpoint odometry pod wheel size and geometry remain unverified.
+TEAM-REPORTED / UNVERIFIED
+--------------------------
+Drive wheel diameter: 4 inches (team-reported; measure)
+Drive motor: REV HD Hex (verify motor/encoder configuration)
+Drive reduction: 20:1 UltraPlanetary (team-reported; verify full gearing)
+Outtake wheels: 3 inches, direct drive (team-reported; verify)
+Outtake encoder ticks/revolution: from configured motor type (verify)
+Outtake target: 0 in source; set to a measured positive surface speed before it will run
+Gate positions: left closed/open 0.0/1.0; right closed/open 1.0/0.0 (placeholders)
 
-// IMU: configuration name "imu"; LogoFacingDirection.BACKWARD; UsbFacingDirection.UP.
+OUTTAKE TUNING
+--------------
+Run Source Code/UseThisOne2627OuttakeTuner.java separately. It starts at 10% power after Start.
+A/B adjust power by 10%; Y/X adjust by 1%. It displays measured ticks/second,
+wheel RPM, and wheel surface speed. It does not feed balls or open gates.
+Secure the robot and clear the ball path for speed measurements.
+
+BALLISTIC TARGETING
+-------------------
+Disabled in source. Before enabling, measure fixed shot distance, launcher exit and
+target heights, launch angle, and ball speed per wheel surface speed.
+
+PINPOINT / PEDRO
+----------------
+Pinpoint name, I2C connection, pod locations, offsets, wheel size, encoder directions,
+resolution, mounting, robot geometry, and field poses are unconfigured/unmeasured.
+Pedro localization/path following are not integrated in the selected TeleOp.
+No camera or AprilTag source is retained.
+
+SELECTED TELEOP CONTROLS
+------------------------
+Left stick: translation; right stick X: rotation
+Hold left bumper: field-relative; release: robot-relative
+X: reset IMU yaw
+Hold A: run outtake at target wheel surface speed
+Hold right trigger: open both gates only when installed and outtake is ready
+B / D-pad left: intake 1 forward / reverse
+Y / D-pad right: intake 2 forward / reverse
